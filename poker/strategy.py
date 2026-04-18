@@ -113,6 +113,14 @@ def decide(msg: dict) -> dict:
         elif effective_stack > 50:
             stack_adj = -0.02  # play looser
         threshold = threshold + stack_adj
+        # Blocker effects: loosen up bluffs if holding top-rank blockers on river
+        is_river = street == "river"
+        top_ranks = {c[0] for c in community[-2:]} if len(community) >= 2 else set()
+        hole_ranks = {c[0] for c in hole}
+        blocker_bonus = 0.0
+        if is_river and (hole_ranks & top_ranks):
+            blocker_bonus = -0.03  # more likely to bluff/call with blockers
+        threshold = threshold + blocker_bonus
         # Require margin for all calls
         if strength > threshold + 0.03:
             # Semi-bluff with draws, value bet with strong hands
