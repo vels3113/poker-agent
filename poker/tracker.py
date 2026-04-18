@@ -7,6 +7,10 @@ from collections import defaultdict
 class OpponentTracker:
     def __init__(self):
         self.stats = defaultdict(lambda: {"hands": 0, "vpip": 0, "aggr": 0, "vpip_count": 0, "aggr_count": 0})
+        self.hero_name = None
+
+    def set_hero(self, hero_name: str):
+        self.hero_name = hero_name
 
     def update(self, msg: dict):
         # Update stats from round_end or event messages
@@ -31,3 +35,8 @@ class OpponentTracker:
         vpip = s["vpip"] / hands
         aggr = s["aggr"] / max(s["aggr_count"], 1)
         return {"vpip": vpip, "aggression": aggr}
+
+    def get_hero_stats(self) -> dict:
+        if self.hero_name:
+            return self.get_stats(self.hero_name)
+        return {"vpip": 0.0, "aggression": 0.0}

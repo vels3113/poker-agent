@@ -13,6 +13,7 @@ class PokerClient:
         self.token: str | None = None
         self._ws = None
         self.tracker = OpponentTracker()
+        self.tracker.set_hero(team)
 
     async def _register(self):
         payload = {"type": "register", "team": self.team, "invite": self.invite}
@@ -37,6 +38,7 @@ class PokerClient:
                     break
             if villain:
                 msg["opponent_stats"] = self.tracker.get_stats(villain)
+            msg["hero_stats"] = self.tracker.get_hero_stats()
             try:
                 action = decide(msg)
                 await self._ws.send(json.dumps(action))

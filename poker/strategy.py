@@ -127,7 +127,16 @@ def decide(msg: dict) -> dict:
             pos_adj = 0.03  # tighter out of position
         elif pos in ("CO", "BTN"):
             pos_adj = -0.02  # looser in position
-        threshold = threshold + blocker_bonus + pos_adj
+        # Hero image tracking: if hero is very aggressive, tighten up bluffs/calls
+        hero = msg.get("hero_stats", {})
+        hero_aggr = hero.get("aggression", 0.0)
+        hero_vpip = hero.get("vpip", 0.0)
+        hero_adj = 0.0
+        if hero_aggr > 0.6 or hero_vpip > 0.35:
+            hero_adj = 0.03  # play tighter if hero is loose/aggressive
+        elif hero_aggr < 0.2 and hero_vpip < 0.18:
+            hero_adj = -0.02  # play looser if hero is tight/passive
+        threshold = threshold + blocker_bonus + pos_adj + hero_adj
         # Require margin for all calls
         if strength > threshold + 0.03:
             # Semi-bluff with draws, value bet with strong hands
