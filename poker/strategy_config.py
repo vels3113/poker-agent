@@ -20,6 +20,17 @@ CONFIG = {
         "dry_board_bonus": 0.05, # Subtract if board is dry
         "raise_draws": True,     # Semi-bluff with draws
         "value_bet_strength": 0.9, # Strength to value bet when checked to
-        "value_bet_pct": 0.33    # Pot % for value bet
+        "value_bet_pct": 0.33,   # Pot % for value bet
+        # New adjustments for advanced logic
+        "stack_adj_short": 0.04,     # Play tighter if <15bb
+        "stack_adj_deep": -0.02,     # Play looser if >50bb
+        "multiway_adj_3way": 0.03,   # Tighter in 3-way pots
+        "multiway_adj_4plus": 0.06,  # Much tighter in 4+ way pots
+        "rev_implied_adj": 0.05,     # Fold weak draws on dangerous boards
+        "blocker_bonus": -0.03,      # Bluff/call more with blockers on river
+        "pos_adj_oop": 0.03,         # Tighter out of position
+        "pos_adj_ip": -0.02,         # Looser in position
+        "hero_adj_loose": 0.03,      # Play tighter if hero is loose/aggressive
+        "hero_adj_tight": -0.02      # Play looser if hero is tight/passive
     }
 }

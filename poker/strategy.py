@@ -111,43 +111,43 @@ def decide(msg: dict) -> dict:
         effective_stack = stack // bb
         stack_adj = 0.0
         if effective_stack < 15:
-            stack_adj = 0.04  # play tighter
+            stack_adj = CONFIG["postflop"]["stack_adj_short"]
         elif effective_stack > 50:
-            stack_adj = -0.02  # play looser
+            stack_adj = CONFIG["postflop"]["stack_adj_deep"]
         # Multiway pot awareness: play tighter with more opponents
         multiway_adj = 0.0
         if num_players >= 4:
-            multiway_adj = 0.06  # much tighter in 4+ way pots
+            multiway_adj = CONFIG["postflop"]["multiway_adj_4plus"]
         elif num_players == 3:
-            multiway_adj = 0.03  # slightly tighter in 3-way pots
+            multiway_adj = CONFIG["postflop"]["multiway_adj_3way"]
         threshold = threshold + stack_adj + multiway_adj
         # Reverse implied odds: fold weak draws on dangerous boards
         dangerous_board = texture["paired"] or texture["monotone"]
         weak_draw = (potential["straight_draw"] or potential["flush_draw"]) and strength < 0.25
-        rev_implied_adj = 0.05 if dangerous_board and weak_draw else 0.0
+        rev_implied_adj = CONFIG["postflop"]["rev_implied_adj"] if dangerous_board and weak_draw else 0.0
         # Blocker effects: loosen up bluffs if holding top-rank blockers on river
         is_river = street == "river"
         top_ranks = {c[0] for c in community[-2:]} if len(community) >= 2 else set()
         hole_ranks = {c[0] for c in hole}
         blocker_bonus = 0.0
         if is_river and (hole_ranks & top_ranks):
-            blocker_bonus = -0.03  # more likely to bluff/call with blockers
+            blocker_bonus = CONFIG["postflop"]["blocker_bonus"]
         # Position-aware postflop: play tighter OOP, looser IP
         pos = msg.get("position", "")
         pos_adj = 0.0
         if pos in ("SB", "BB"):
-            pos_adj = 0.03  # tighter out of position
+            pos_adj = CONFIG["postflop"]["pos_adj_oop"]
         elif pos in ("CO", "BTN"):
-            pos_adj = -0.02  # looser in position
+            pos_adj = CONFIG["postflop"]["pos_adj_ip"]
         # Hero image tracking: if hero is very aggressive, tighten up bluffs/calls
         hero = msg.get("hero_stats", {})
         hero_aggr = hero.get("aggression", 0.0)
         hero_vpip = hero.get("vpip", 0.0)
         hero_adj = 0.0
         if hero_aggr > 0.6 or hero_vpip > 0.35:
-            hero_adj = 0.03  # play tighter if hero is loose/aggressive
+            hero_adj = CONFIG["postflop"]["hero_adj_loose"]
         elif hero_aggr < 0.2 and hero_vpip < 0.18:
-            hero_adj = -0.02  # play looser if hero is tight/passive
+            hero_adj = CONFIG["postflop"]["hero_adj_tight"]
         threshold = threshold + blocker_bonus + pos_adj + hero_adj + rev_implied_adj
         # Require margin for all calls
         if strength > threshold + 0.03:
