@@ -2,15 +2,18 @@
 
 A rule-based WebSocket poker bot that connects to a tournament dealer server, evaluates hand strength, and makes decisions based on pot odds and hand-ranking heuristics.
 
-Built for the AI Collective workshop on iterative agent improvement (2026-04-18).
+> Built at **[Bot Battle: Hackathon Day – Build Your Player 🎲](https://lu.ma/build-a-bot)** — hosted by [The AI Collective](https://lu.ma/build-a-bot) in Yerevan, Armenia on April 18, 2026. Participants competed live by building bots that reason under pressure, weigh probabilities, and act on incomplete information.
 
 ## Architecture
 
 ```
-bot.py                      CLI entry point (argparse)
-└─ poker/client.py          WebSocket connection, registration, auto-reconnect
-   └─ poker/strategy.py     Pure decide() function — pot odds vs. hand strength
-      └─ poker/evaluator.py Hand strength and equity calculations (wraps treys)
+bot.py                         CLI entry point (argparse)
+└─ poker/client.py             WebSocket connection, registration, auto-reconnect
+   ├─ poker/tracker.py         OpponentTracker — accumulates VPIP & aggression per player
+   └─ poker/strategy.py        decide() — multi-factor rule engine
+      ├─ poker/evaluator.py    Hand strength & equity (wraps treys)
+      ├─ poker/ranges.py       Position-aware preflop thresholds
+      └─ poker/strategy_config.py  Tunable constants (thresholds, bonuses, adjustments)
 ```
 
 **Design rule:** no global state. All state passes through function arguments or instance attributes on `PokerClient`.
@@ -63,13 +66,25 @@ All 12 tests pass (evaluator: 4, strategy: 5, client: 3).
 
 `decide(msg: dict) -> dict` — pure function, no side effects.
 
-Decision logic:
-- Computes `strength = hand_rank_percentile(hole, community)` (or `preflop_strength` preflop)
-- Computes `pot_odds = to_call / (pot + to_call)`
-- **Folds** when `strength < pot_odds`
-- **Calls** when `strength >= pot_odds`
-- **Checks** when `to_call == 0`
-- **Raises** with strong hands (`strength > 0.75` free, `> 0.80` vs. bet), sizing ~33% pot
+Base logic:
+- `strength = hand_rank_percentile(hole, community)` (falls back to `preflop_strength` pre-flop)
+- `pot_odds = to_call / (pot + to_call)`
+- **Check** when `to_call == 0`; value-bet if `strength > value_bet_strength` threshold
+- **Fold** when `strength < pot_odds`; **call** otherwise; **raise** on strong hands
+
+Adjustments applied on top of pot odds:
+
+| Factor | Effect |
+|--------|--------|
+| Position (CO/BTN vs. SB/BB) | ±threshold via `poker/ranges.py` |
+| Opponent VPIP & aggression | Loosen vs. nits, tighten vs. maniacs |
+| Board texture (monotone / paired / connected) | Raise threshold on dangerous boards |
+| Draw potential (flush/straight draw) | Draw bonus when board is dry |
+| Stack depth (<15bb short / >50bb deep) | Tighter short-stacked, looser deep |
+| Multiway pot (3-way / 4+) | Increasing tightness with more players |
+| River blockers | Small bonus when hole cards block top-board ranks |
+| Reverse implied odds | Extra fold equity on weak draws vs. dangerous boards |
+| Hero image (own VPIP / aggression) | Tighten when perceived as loose/aggressive |
 
 ### `poker/client.py`
 
@@ -77,7 +92,13 @@ Decision logic:
 
 - `run()` — connect, register, event loop with exponential-backoff reconnect (1s → 30s)
 - `_register()` — sends `register` message; includes `token` on reconnect
-- `_handle(msg)` — dispatches by message type; sends action reply on `turn` messages
+- `_handle(msg)` — dispatches by message type; on `turn` enriches the message with `opponent_stats` and `hero_stats` from `OpponentTracker` before calling `decide()`; feeds `event` and `round_end` messages back into the tracker
+
+### `poker/tracker.py`
+
+`OpponentTracker` — stateful per-player stats accumulator (instance held on `PokerClient`).
+
+Tracks VPIP and aggression frequency for each opponent from `event` and `round_end` messages. Stats are injected into every `turn` message so `decide()` can adapt its thresholds without holding any global state.
 
 ## WebSocket Protocol
 
