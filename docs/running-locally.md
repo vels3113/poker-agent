@@ -64,7 +64,7 @@ curl -X POST http://localhost:8765/startgame
 
 Or open the control panel in a browser: [http://localhost:8765/control.html](http://localhost:8765/control.html)
 
-A spectator view is available at [http://localhost:8765/spectator.html](http://localhost:8765/spectator.html).
+A spectator view is available at [http://localhost:8765/](http://localhost:8765/).
 
 ## 5. Connect your bot
 
@@ -114,7 +114,7 @@ python test_dummy_bot.py --team Dummy2 --invite POKER-LOCAL &
 curl -X POST http://localhost:8765/startgame
 
 # Watch the game
-open http://localhost:8765/spectator.html
+open http://localhost:8765/
 ```
 
 ## Integration tests (dealer repo)
