@@ -120,7 +120,14 @@ def decide(msg: dict) -> dict:
         blocker_bonus = 0.0
         if is_river and (hole_ranks & top_ranks):
             blocker_bonus = -0.03  # more likely to bluff/call with blockers
-        threshold = threshold + blocker_bonus
+        # Position-aware postflop: play tighter OOP, looser IP
+        pos = msg.get("position", "")
+        pos_adj = 0.0
+        if pos in ("SB", "BB"):
+            pos_adj = 0.03  # tighter out of position
+        elif pos in ("CO", "BTN"):
+            pos_adj = -0.02  # looser in position
+        threshold = threshold + blocker_bonus + pos_adj
         # Require margin for all calls
         if strength > threshold + 0.03:
             # Semi-bluff with draws, value bet with strong hands
