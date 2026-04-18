@@ -36,7 +36,7 @@ def decide(msg: dict) -> dict:
     # Facing a bet
     if strength > pot_odds + 0.15:
         # Strong hand: reraise if very strong, else call
-        if strength > 0.80 and min_raise <= stack and street in ("preflop", "flop"):
+        if strength > 0.75 and min_raise <= stack and street in ("preflop", "flop"):
             if "raise" not in permitted:
                 return action("call", min(to_call, stack))
             raise_to = min(min_raise * 2, stack)
