@@ -1,4 +1,5 @@
 from poker.evaluator import hand_rank_percentile
+from poker.ranges import preflop_threshold
 
 
 def decide(msg: dict) -> dict:
@@ -34,6 +35,12 @@ def decide(msg: dict) -> dict:
         return action("check", 0)
 
     # Facing a bet
+    if street == "preflop":
+        threshold = preflop_threshold(msg.get("position", ""))
+        if strength > threshold + pot_odds:
+            return action("call", min(to_call, stack))
+        else:
+            return action("fold", 0)
     if strength > pot_odds + 0.15:
         # Strong hand: reraise if very strong, else call
         if strength > 0.75 and min_raise <= stack and street in ("preflop", "flop"):
