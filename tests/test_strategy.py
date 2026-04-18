@@ -32,3 +32,7 @@ def test_action_has_turn_id():
     action = decide(_turn())
     assert "turn_id" in action
     assert action["turn_id"] == 1
+
+def test_value_bet_when_free_with_strong_hand():
+    action = decide(_turn({"to_call": 0, "hole_cards": ["Ah", "As"]}))
+    assert action["action"] == "raise"
