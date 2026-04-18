@@ -27,9 +27,12 @@ class PokerClient:
     async def _handle(self, msg: dict):
         t = msg.get("type")
         if t == "turn":
-            action = decide(msg)
-            await self._ws.send(json.dumps(action))
-            logger.info("Action: %s %s", action["action"], action.get("amount", ""))
+            try:
+                action = decide(msg)
+                await self._ws.send(json.dumps(action))
+                logger.info("Action: %s %s", action["action"], action.get("amount", ""))
+            except Exception as e:
+                logger.error("decide() failed for turn_id=%s: %s", msg.get("turn_id"), e)
         elif t == "cards":
             logger.info("Hole cards: %s", msg["hole_cards"])
         elif t == "showdown":
@@ -40,6 +43,8 @@ class PokerClient:
             logger.warning("Server error: %s", msg.get("text"))
         elif t in ("event", "round_end", "tournament_start", "tournament_over"):
             logger.debug("Event: %s", msg.get("text", t))
+        else:
+            logger.debug("Unhandled message type: %s", t)
 
     async def run(self):
         backoff = 1

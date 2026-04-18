@@ -1,5 +1,5 @@
 import json, asyncio, pytest
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock
 from poker.client import PokerClient
 
 @pytest.mark.asyncio
