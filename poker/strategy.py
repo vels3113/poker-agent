@@ -1,5 +1,6 @@
 from poker.evaluator import hand_rank_percentile
 from poker.ranges import preflop_threshold
+from poker.strategy_config import CONFIG
 
 
 def decide(msg: dict) -> dict:
@@ -59,11 +60,11 @@ def decide(msg: dict) -> dict:
 
     # Free check
     if to_call == 0:
-        # Bet strong hands (value bet ~33% pot)
-        if strength > 0.75 and min_raise <= stack:
+        # Bet strong hands (value bet ~configurable pot %)
+        if strength > CONFIG["postflop"]["value_bet_strength"] and min_raise <= stack:
             if "raise" not in permitted:
                 return action("check", 0)
-            bet = max(min_raise, int(pot * 0.33))
+            bet = max(min_raise, int(pot * CONFIG["postflop"]["value_bet_pct"]))
             bet = min(bet, stack)
             return action("raise", bet)
         return action("check", 0)
@@ -79,12 +80,12 @@ def decide(msg: dict) -> dict:
         texture = board_texture(community)
         potential = hand_potential(hole, community)
         # Loosen up with strong draws or dry boards
-        draw_bonus = 0.10 if potential["flush_draw"] or potential["straight_draw"] else 0.0
-        dry_board_bonus = 0.05 if not texture["monotone"] and not texture["paired"] and not texture["straight_draw"] else 0.0
-        threshold = pot_odds + 0.15 - draw_bonus - dry_board_bonus
+        draw_bonus = CONFIG["postflop"]["draw_bonus"] if potential["flush_draw"] or potential["straight_draw"] else 0.0
+        dry_board_bonus = CONFIG["postflop"]["dry_board_bonus"] if not texture["monotone"] and not texture["paired"] and not texture["straight_draw"] else 0.0
+        threshold = pot_odds + CONFIG["postflop"]["base_threshold"] - draw_bonus - dry_board_bonus
         if strength > threshold:
             # Semi-bluff with draws, value bet with strong hands
-            if (potential["flush_draw"] or potential["straight_draw"]) and "raise" in permitted and min_raise <= stack:
+            if CONFIG["postflop"]["raise_draws"] and (potential["flush_draw"] or potential["straight_draw"]) and "raise" in permitted and min_raise <= stack:
                 raise_to = min(min_raise * 2, stack)
                 return action("raise", raise_to)
             return action("call", min(to_call, stack))
