@@ -105,14 +105,22 @@ def decide(msg: dict) -> dict:
         opp_adj = -0.03 if aggression < 0.3 else (0.03 if aggression > 0.7 else 0.0)
         threshold = pot_odds + CONFIG["postflop"]["base_threshold"] - draw_bonus - dry_board_bonus + opp_adj
         # Stack-size awareness: play tighter when short (<15bb), looser when deep (>50bb)
-        bb = max(1, pot // max(len(msg.get("players", [])), 2))
+        players = msg.get("players", [])
+        num_players = len(players)
+        bb = max(1, pot // max(num_players, 2))
         effective_stack = stack // bb
         stack_adj = 0.0
         if effective_stack < 15:
             stack_adj = 0.04  # play tighter
         elif effective_stack > 50:
             stack_adj = -0.02  # play looser
-        threshold = threshold + stack_adj
+        # Multiway pot awareness: play tighter with more opponents
+        multiway_adj = 0.0
+        if num_players >= 4:
+            multiway_adj = 0.06  # much tighter in 4+ way pots
+        elif num_players == 3:
+            multiway_adj = 0.03  # slightly tighter in 3-way pots
+        threshold = threshold + stack_adj + multiway_adj
         # Reverse implied odds: fold weak draws on dangerous boards
         dangerous_board = texture["paired"] or texture["monotone"]
         weak_draw = (potential["straight_draw"] or potential["flush_draw"]) and strength < 0.25
