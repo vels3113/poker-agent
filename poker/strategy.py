@@ -104,6 +104,15 @@ def decide(msg: dict) -> dict:
         # Loosen up vs. passive, tighten vs. aggressive
         opp_adj = -0.03 if aggression < 0.3 else (0.03 if aggression > 0.7 else 0.0)
         threshold = pot_odds + CONFIG["postflop"]["base_threshold"] - draw_bonus - dry_board_bonus + opp_adj
+        # Stack-size awareness: play tighter when short (<15bb), looser when deep (>50bb)
+        bb = max(1, pot // max(len(msg.get("players", [])), 2))
+        effective_stack = stack // bb
+        stack_adj = 0.0
+        if effective_stack < 15:
+            stack_adj = 0.04  # play tighter
+        elif effective_stack > 50:
+            stack_adj = -0.02  # play looser
+        threshold = threshold + stack_adj
         # Require margin for all calls
         if strength > threshold + 0.03:
             # Semi-bluff with draws, value bet with strong hands
