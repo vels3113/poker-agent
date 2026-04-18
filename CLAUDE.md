@@ -35,8 +35,6 @@ python bot.py --team YourTeamName --invite POKER-XXXX --url ws://host:9000
 
 ## Architecture
 
-The planned module layout (some may not exist yet — see implementation plan):
-
 - `bot.py` — entry point; argparse CLI (`--team`, `--invite`, `--url`); calls `PokerClient.run()`
 - `poker/evaluator.py` — wraps the `treys` library; exposes `preflop_strength()` (0–1 float from a rank table + suited bonus) and `hand_rank_percentile()` (0–1 postflop equity)
 - `poker/strategy.py` — pure `decide(msg) -> dict` function; uses pot odds vs. hand strength threshold to choose fold/call/raise; no side effects, no global state
