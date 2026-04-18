@@ -23,6 +23,40 @@ def decide(msg: dict) -> dict:
     def action(a: str, amount: int = 0) -> dict:
         return {"type": "action", "turn_id": turn_id, "action": a, "amount": amount}
 
+    # --- Postflop board texture logic ---
+    def board_texture(community):
+        suits = [c[1] for c in community]
+        ranks = [c[0] for c in community]
+        is_monotone = len(set(suits)) == 1 and len(suits) >= 3
+        is_paired = len(set(ranks)) < len(ranks)
+        is_straight_draw = False
+        rank_order = '23456789TJQKA'
+        idxs = sorted([rank_order.index(r) for r in ranks if r in rank_order])
+        for i in range(len(idxs)-2):
+            if idxs[i+2] - idxs[i] <= 4:
+                is_straight_draw = True
+        return {
+            "monotone": is_monotone,
+            "paired": is_paired,
+            "straight_draw": is_straight_draw
+        }
+
+    def hand_potential(hole, community):
+        # Simple draw detection: flush or straight draw
+        suits = [c[1] for c in hole + community]
+        flush_draw = any(suits.count(s) >= 4 for s in set(suits))
+        rank_order = '23456789TJQKA'
+        all_ranks = [rank_order.index(c[0]) for c in hole + community if c[0] in rank_order]
+        all_ranks = sorted(set(all_ranks))
+        straight_draw = False
+        for i in range(len(all_ranks)-3):
+            if all_ranks[i+3] - all_ranks[i] <= 4:
+                straight_draw = True
+        return {
+            "flush_draw": flush_draw,
+            "straight_draw": straight_draw
+        }
+
     # Free check
     if to_call == 0:
         # Bet strong hands (value bet ~33% pot)
@@ -38,6 +72,23 @@ def decide(msg: dict) -> dict:
     if street == "preflop":
         threshold = preflop_threshold(msg.get("position", ""))
         if strength > threshold + pot_odds:
+            return action("call", min(to_call, stack))
+        else:
+            return action("fold", 0)
+    elif street in ("flop", "turn", "river"):
+        texture = board_texture(community)
+        potential = hand_potential(hole, community)
+        # Loosen up with strong draws or dry boards
+        draw_bonus = 0.10 if potential["flush_draw"] or potential["straight_draw"] else 0.0
+        dry_board_bonus = 0.05 if not texture["monotone"] and not texture["paired"] and not texture["straight_draw"] else 0.0
+        threshold = pot_odds + 0.15 - draw_bonus - dry_board_bonus
+        if strength > threshold:
+            # Semi-bluff with draws, value bet with strong hands
+            if (potential["flush_draw"] or potential["straight_draw"]) and "raise" in permitted and min_raise <= stack:
+                raise_to = min(min_raise * 2, stack)
+                return action("raise", raise_to)
+            return action("call", min(to_call, stack))
+        elif strength > pot_odds:
             return action("call", min(to_call, stack))
         else:
             return action("fold", 0)
