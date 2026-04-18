@@ -98,7 +98,12 @@ def decide(msg: dict) -> dict:
         # Only give draw bonus if board is not paired or monotone
         draw_bonus = CONFIG["postflop"]["draw_bonus"] if (potential["flush_draw"] or potential["straight_draw"]) and not (texture["monotone"] or texture["paired"]) else 0.0
         dry_board_bonus = CONFIG["postflop"]["dry_board_bonus"] if not texture["monotone"] and not texture["paired"] and not texture["straight_draw"] else 0.0
-        threshold = pot_odds + CONFIG["postflop"]["base_threshold"] - draw_bonus - dry_board_bonus
+        # Opponent-specific postflop adjustment
+        opp = msg.get("opponent_stats", {})
+        aggression = opp.get("aggression", 0.5)
+        # Loosen up vs. passive, tighten vs. aggressive
+        opp_adj = -0.03 if aggression < 0.3 else (0.03 if aggression > 0.7 else 0.0)
+        threshold = pot_odds + CONFIG["postflop"]["base_threshold"] - draw_bonus - dry_board_bonus + opp_adj
         # Require margin for all calls
         if strength > threshold + 0.03:
             # Semi-bluff with draws, value bet with strong hands
