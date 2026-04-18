@@ -2,7 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Use skills defined in .claude/agents
+Use skills defined in .claude/agents:
+- `poker-agent-contributor` — env setup, module map, key APIs, WebSocket protocol, task convention, and missing-file inventory
 
 ## Project Overview
 
@@ -57,6 +58,52 @@ Critical details:
 ## Card Format
 
 Cards use `treys` notation: rank + suit lowercase, e.g. `"Ah"` (ace of hearts), `"Td"` (ten of diamonds). Suits: `h c d s`.
+
+## Parallel Task Dispatch
+
+### Task file convention
+
+Pending work is declared in `.claude/tasks/` as Markdown files named:
+
+```
+.claude/tasks/YYYY-MM-DD-<slug>.md
+```
+
+Each file uses this frontmatter + body structure:
+
+```markdown
+---
+status: pending | in-progress | done
+parallel: true | false   # true = safe to run alongside other tasks
+depends_on: []           # list of task slugs that must complete first
+---
+
+## Goal
+One sentence.
+
+## Scope
+Which files/modules this task touches.
+
+## Acceptance criteria
+- Bullet list of verifiable outcomes.
+```
+
+### Session-start protocol
+
+**At the start of every conversation**, before doing anything else:
+
+1. Glob `.claude/tasks/*.md` and read each file.
+2. Collect all tasks where `status: pending`.
+3. Group them:
+   - Tasks with `parallel: true` and no unmet `depends_on` → dispatch as parallel agents using the `superpowers:dispatching-parallel-agents` skill.
+   - Tasks with `parallel: false` or unmet deps → queue sequentially, ask the user for priority if ambiguous.
+4. After completing a task, update its `status` to `done` in the file.
+
+> If no task files exist, skip this step and proceed normally.
+
+## Documentation Commits
+
+After creating or modifying any documentation file (`README.md`, `docs/**/*.md`), commit it to the repo before ending the conversation. Stage only the doc files changed in that operation — do not bundle unrelated code changes into the same commit. Use the `docs:` prefix for the commit message (e.g. `docs: add running-locally guide`).
 
 ## Planned Next Enhancements (from implementation plan)
 
