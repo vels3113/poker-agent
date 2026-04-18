@@ -72,6 +72,17 @@ def decide(msg: dict) -> dict:
     # Facing a bet
     if street == "preflop":
         threshold = preflop_threshold(msg.get("position", ""))
+        # Adjust threshold based on opponent VPIP/aggression if available
+        opp = msg.get("opponent_stats", {})
+        vpip = opp.get("vpip", 0.25)
+        aggression = opp.get("aggression", 0.5)
+        # Loosen up vs. nits (low VPIP), tighten vs. maniacs (high VPIP/aggr)
+        adj = 0.0
+        if vpip < 0.18:
+            adj -= 0.03  # looser vs. nits
+        elif vpip > 0.35 or aggression > 0.6:
+            adj += 0.03  # tighter vs. maniacs
+        threshold = max(0.15, min(0.5, threshold + adj))
         if strength > threshold + pot_odds:
             return action("call", min(to_call, stack))
         else:

@@ -1,6 +1,7 @@
 import asyncio, json, logging
 import websockets
 from poker.strategy import decide
+from poker.tracker import OpponentTracker
 
 logger = logging.getLogger(__name__)
 
@@ -11,6 +12,7 @@ class PokerClient:
         self.url = url
         self.token: str | None = None
         self._ws = None
+        self.tracker = OpponentTracker()
 
     async def _register(self):
         payload = {"type": "register", "team": self.team, "invite": self.invite}
@@ -27,6 +29,14 @@ class PokerClient:
     async def _handle(self, msg: dict):
         t = msg.get("type")
         if t == "turn":
+            # Find villain (first non-hero player)
+            villain = None
+            for p in msg.get("players", []):
+                if p.get("username") != self.team:
+                    villain = p["username"]
+                    break
+            if villain:
+                msg["opponent_stats"] = self.tracker.get_stats(villain)
             try:
                 action = decide(msg)
                 await self._ws.send(json.dumps(action))
@@ -42,6 +52,8 @@ class PokerClient:
         elif t == "error":
             logger.warning("Server error: %s", msg.get("text"))
         elif t in ("event", "round_end", "tournament_start", "tournament_over"):
+            if t in ("event", "round_end"):
+                self.tracker.update(msg)
             logger.debug("Event: %s", msg.get("text", t))
         else:
             logger.debug("Unhandled message type: %s", t)
