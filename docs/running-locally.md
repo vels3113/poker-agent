@@ -8,7 +8,9 @@ The dealer exposes a WebSocket server on port 9000. Telegram integration is opti
 
 ```bash
 cd poker-moker-main/dealer
-pip install -r requirements.txt
+uv venv venv
+source venv/bin/activate
+uv pip install -r requirements.txt
 ```
 
 ## 2. Create a tournament code
@@ -31,6 +33,7 @@ You can use any `POKER-XXXX` string as the code. Bots must present this exact co
 
 ```bash
 cd poker-moker-main/dealer
+source venv/bin/activate
 python dealer_bot.py
 ```
 
@@ -65,7 +68,7 @@ A spectator view is available at [http://localhost:8765/spectator.html](http://l
 
 ## 5. Connect your bot
 
-In another terminal:
+In another terminal, from the repo root:
 
 ```bash
 source venv/bin/activate
@@ -77,7 +80,9 @@ python bot.py --team MyBot --invite POKER-LOCAL --url ws://localhost:9000
 The dealer ships a dummy bot that always calls or checks — useful to fill seats:
 
 ```bash
-# Run from the dealer/ directory (needs websockets installed)
+# Run from the dealer/ directory with its venv active
+cd poker-moker-main/dealer
+source venv/bin/activate
 python test_dummy_bot.py --team Dummy1 --invite POKER-LOCAL --url ws://localhost:9000 &
 python test_dummy_bot.py --team Dummy2 --invite POKER-LOCAL --url ws://localhost:9000 &
 python test_dummy_bot.py --team Dummy3 --invite POKER-LOCAL --url ws://localhost:9000 &
@@ -88,14 +93,20 @@ Once enough players are connected, trigger `/startgame` via the control panel or
 ## Full local session (quick reference)
 
 ```bash
-# Terminal 1 — dealer
-cd poker-moker-main/dealer && python dealer_bot.py
+# One-time setup (dealer)
+cd poker-moker-main/dealer && uv venv venv && source venv/bin/activate && uv pip install -r requirements.txt
 
-# Terminal 2 — your bot
+# One-time setup (bot) — from repo root
+uv venv venv && source venv/bin/activate && uv pip install -r requirements.txt -r requirements-dev.txt
+
+# Terminal 1 — dealer
+cd poker-moker-main/dealer && source venv/bin/activate && python dealer_bot.py
+
+# Terminal 2 — your bot (from repo root)
 source venv/bin/activate && python bot.py --team MyBot --invite POKER-LOCAL
 
 # Terminal 3 — dummy opponents
-cd poker-moker-main/dealer
+cd poker-moker-main/dealer && source venv/bin/activate
 python test_dummy_bot.py --team Dummy1 --invite POKER-LOCAL &
 python test_dummy_bot.py --team Dummy2 --invite POKER-LOCAL &
 
@@ -108,9 +119,8 @@ open http://localhost:8765/spectator.html
 
 ## Integration tests (dealer repo)
 
-The dealer repo also includes its own WebSocket integration tests:
-
 ```bash
 cd poker-moker-main/dealer
+source venv/bin/activate
 pytest test_ws_integration.py test_e2e_tournament.py -v
 ```
