@@ -4,17 +4,14 @@ _evaluator = Evaluator()
 
 # Preflop hand strength table (rank 0-1, higher = stronger)
 _PREFLOP_RANKS = {
-    frozenset(["A", "A"]): 1.00, frozenset(["K", "K"]): 0.97,
-    frozenset(["Q", "Q"]): 0.94, frozenset(["J", "J"]): 0.90,
-    frozenset(["T", "T"]): 0.87, frozenset(["9", "9"]): 0.82,
-    frozenset(["8", "8"]): 0.77, frozenset(["7", "7"]): 0.72,
-    frozenset(["6", "6"]): 0.67, frozenset(["5", "5"]): 0.62,
-    frozenset(["4", "4"]): 0.57, frozenset(["3", "3"]): 0.52,
-    frozenset(["2", "2"]): 0.47,
+    "A": 1.00, "K": 0.97, "Q": 0.94, "J": 0.90, "T": 0.87,
+    "9": 0.82, "8": 0.77, "7": 0.72, "6": 0.67, "5": 0.62,
+    "4": 0.57, "3": 0.52, "2": 0.47,
 }
 
 
 def _parse(card_str: str) -> int:
+    """Convert 'Ah' -> treys int."""
     return Card.new(card_str)
 
 
@@ -22,10 +19,8 @@ def preflop_strength(hole_cards: list[str]) -> float:
     """Return 0-1 strength for two hole cards. Suited adds 0.04."""
     r1, r2 = hole_cards[0][0], hole_cards[1][0]
     s1, s2 = hole_cards[0][1], hole_cards[1][1]
-    key = frozenset([r1, r2])
-    base = _PREFLOP_RANKS.get(key, 0.0)
-    if base > 0:
-        return base  # pocket pair
+    if r1 == r2:
+        return _PREFLOP_RANKS.get(r1, 0.47)
 
     ranks = "23456789TJQKA"
     ri1, ri2 = ranks.index(r1), ranks.index(r2)
