@@ -16,10 +16,10 @@ CONFIG = {
     # Postflop
     "postflop": {
         "base_threshold": 0.15,  # Add to pot odds for default call threshold
-        "draw_bonus": 0.10,      # Subtract from threshold if flush/straight draw
+        "draw_bonus": 0.15,      # Subtract from threshold if flush/straight draw
         "dry_board_bonus": 0.05, # Subtract if board is dry
         "raise_draws": True,     # Semi-bluff with draws
-        "value_bet_strength": 0.75, # Strength to value bet when checked to
+        "value_bet_strength": 0.6, # Strength to value bet when checked to
         "value_bet_pct": 0.33    # Pot % for value bet
     }
 }
