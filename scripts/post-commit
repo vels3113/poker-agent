@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Run PokerBench evaluation when poker/strategy.py is part of the commit.
+set -euo pipefail
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+VENV_PYTHON="$REPO_ROOT/venv/bin/python"
+
+if ! git diff --name-only HEAD~1 HEAD 2>/dev/null | grep -E -q "^poker/(strategy\.py|strategy_config\.py|tracker\.py|ranges\.py|client\.py)$"; then
+  exit 0
+fi
+
+if [[ ! -x "$VENV_PYTHON" ]]; then
+  echo "[pokerbench] venv not found at $VENV_PYTHON — skipping eval"
+  exit 0
+fi
+
+echo "[pokerbench] poker/strategy.py changed — running evaluation (limit=2000)..."
+"$VENV_PYTHON" "$REPO_ROOT/scripts/eval_pokerbench.py" --limit 2000
