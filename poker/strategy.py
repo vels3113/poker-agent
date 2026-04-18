@@ -113,6 +113,10 @@ def decide(msg: dict) -> dict:
         elif effective_stack > 50:
             stack_adj = -0.02  # play looser
         threshold = threshold + stack_adj
+        # Reverse implied odds: fold weak draws on dangerous boards
+        dangerous_board = texture["paired"] or texture["monotone"]
+        weak_draw = (potential["straight_draw"] or potential["flush_draw"]) and strength < 0.25
+        rev_implied_adj = 0.05 if dangerous_board and weak_draw else 0.0
         # Blocker effects: loosen up bluffs if holding top-rank blockers on river
         is_river = street == "river"
         top_ranks = {c[0] for c in community[-2:]} if len(community) >= 2 else set()
@@ -136,7 +140,7 @@ def decide(msg: dict) -> dict:
             hero_adj = 0.03  # play tighter if hero is loose/aggressive
         elif hero_aggr < 0.2 and hero_vpip < 0.18:
             hero_adj = -0.02  # play looser if hero is tight/passive
-        threshold = threshold + blocker_bonus + pos_adj + hero_adj
+        threshold = threshold + blocker_bonus + pos_adj + hero_adj + rev_implied_adj
         # Require margin for all calls
         if strength > threshold + 0.03:
             # Semi-bluff with draws, value bet with strong hands
