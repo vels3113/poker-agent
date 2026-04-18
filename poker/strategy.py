@@ -79,11 +79,15 @@ def decide(msg: dict) -> dict:
         # Loosen up vs. nits (low VPIP), tighten vs. maniacs (high VPIP/aggr)
         adj = 0.0
         if vpip < 0.18:
-            adj -= 0.03  # looser vs. nits
+            adj -= 0.05  # looser vs. nits
         elif vpip > 0.35 or aggression > 0.6:
-            adj += 0.03  # tighter vs. maniacs
-        threshold = max(0.15, min(0.5, threshold + adj))
-        if strength > threshold + pot_odds:
+            adj += 0.05  # tighter vs. maniacs
+        threshold = max(0.12, min(0.5, threshold + adj))
+        # Raise with very strong hands in late position
+        if strength > 0.85 and msg.get("position","") in ("CO","BTN") and "raise" in permitted and min_raise <= stack:
+            raise_to = min(min_raise * 2, stack)
+            return action("raise", raise_to)
+        if strength > threshold + pot_odds + 0.03:
             return action("call", min(to_call, stack))
         else:
             return action("fold", 0)
@@ -91,16 +95,18 @@ def decide(msg: dict) -> dict:
         texture = board_texture(community)
         potential = hand_potential(hole, community)
         # Loosen up with strong draws or dry boards
-        draw_bonus = CONFIG["postflop"]["draw_bonus"] if potential["flush_draw"] or potential["straight_draw"] else 0.0
+        # Only give draw bonus if board is not paired or monotone
+        draw_bonus = CONFIG["postflop"]["draw_bonus"] if (potential["flush_draw"] or potential["straight_draw"]) and not (texture["monotone"] or texture["paired"]) else 0.0
         dry_board_bonus = CONFIG["postflop"]["dry_board_bonus"] if not texture["monotone"] and not texture["paired"] and not texture["straight_draw"] else 0.0
         threshold = pot_odds + CONFIG["postflop"]["base_threshold"] - draw_bonus - dry_board_bonus
-        if strength > threshold:
+        # Require margin for all calls
+        if strength > threshold + 0.03:
             # Semi-bluff with draws, value bet with strong hands
-            if CONFIG["postflop"]["raise_draws"] and (potential["flush_draw"] or potential["straight_draw"]) and "raise" in permitted and min_raise <= stack:
+            if CONFIG["postflop"]["raise_draws"] and (potential["flush_draw"] or potential["straight_draw"]) and not (texture["monotone"] or texture["paired"]) and "raise" in permitted and min_raise <= stack and stack > 10 * pot:
                 raise_to = min(min_raise * 2, stack)
                 return action("raise", raise_to)
             return action("call", min(to_call, stack))
-        elif strength > pot_odds:
+        elif strength > pot_odds + 0.03:
             return action("call", min(to_call, stack))
         else:
             return action("fold", 0)
